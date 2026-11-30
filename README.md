@@ -241,7 +241,7 @@ When a sync finds a file with different content on the two sides, and there is n
 DriveCraft has no server. Your files and your sign-in go only between your computer and your cloud.
 
 - **rclone does the sync.** DriveCraft has no sync engine of its own. It uses rclone, a tool that many people trust with their files.
-- **Your password stays with your provider.** For most providers, you sign in on the web page of the provider. iCloud Drive and MEGA need your password in DriveCraft. DriveCraft uses it for the sign-in only and does not keep it.
+- **Your password stays with your provider.** For most providers, you sign in on the web page of the provider. iCloud Drive and MEGA need your password in DriveCraft. DriveCraft uses it for the sign-in only and does not keep it. Nextcloud gives DriveCraft an app password for this device, which you can revoke in Nextcloud.
 - **No data about you.** DriveCraft sends no telemetry. It only checks for updates one time each day, and you can turn this off.
 - **Open source.** Anyone can examine the code. GitHub builds the packages in public, and Apple notarizes the macOS app.
 - **Private settings.** On macOS and Linux, other users of this computer cannot open the settings folder.
@@ -322,7 +322,7 @@ Nothing. DriveCraft is open source, under the MIT or Apache 2.0 license. To supp
 DriveCraft follows the same rules as [Maho](https://mahocommerce.com), the open source ecommerce platform of the same author
 (read the [Maho GenAI transparency statement](https://mahocommerce.com/about/genai-transparency/)).
 
-Generative AI is part of the daily work on DriveCraft. We do not hide it. It lets one person make and maintain an app for three operating systems and nine clouds.
+Generative AI is part of the daily work on DriveCraft. We do not hide it. It lets one person make and maintain an app for three operating systems and ten clouds.
 Our primary tool is Claude Code, with the Claude models of Anthropic. AI helps to write and refactor the code, to write tests, and to write the documentation.
 
 A large amount of human work stays: to define the features and the safety rules, to design the app, to review the code, to test with real accounts, and to answer issues.

@@ -204,10 +204,10 @@
 
   <section>
     <h2>Clouds</h2>
-    <p class="lead">Most clouds open their sign-in page in your browser, so DriveCraft never sees your password. For iCloud Drive and MEGA, you type your password in DriveCraft: rclone uses it for the sign-in only, and DriveCraft does not save it.</p>
+    <p class="lead">Most clouds open their sign-in page in your browser, so DriveCraft never sees your password. For iCloud Drive and MEGA, you type your password in DriveCraft: rclone uses it for the sign-in only, and DriveCraft does not save it. For Nextcloud, you approve DriveCraft on your server, and your server gives an app password for this device.</p>
     <div class="providers">
       <span>OneDrive</span><span>Dropbox</span><span>Box</span><span>pCloud</span>
-      <span>kDrive</span><span>HiDrive</span><span>Yandex Disk</span><span>iCloud Drive</span><span>MEGA</span>
+      <span>kDrive</span><span>HiDrive</span><span>Yandex Disk</span><span>iCloud Drive</span><span>MEGA</span><span>Nextcloud</span>
       <span class="soon">Google Drive (planned)</span>
     </div>
   </section>
@@ -297,7 +297,7 @@ scoop install fballiano/drivecraft</code></pre>
     </details>
     <details>
       <summary>Can DriveCraft see my files or my password?</summary>
-      <p>DriveCraft has no server. Your files go directly between your computer and your cloud. For most providers, you sign in in your browser, so DriveCraft never sees your password. For iCloud Drive and MEGA, DriveCraft gives the password to rclone for the sign-in only, and then removes it. DriveCraft sends no telemetry. The only request that it makes for itself is the daily check for updates, and you can turn it off.</p>
+      <p>DriveCraft has no server. Your files go directly between your computer and your cloud. For most providers, you sign in in your browser, so DriveCraft never sees your password. For Nextcloud, DriveCraft gets an app password for this device, which you can revoke in Nextcloud. For iCloud Drive and MEGA, DriveCraft gives the password to rclone for the sign-in only, and then removes it. DriveCraft sends no telemetry. The only request that it makes for itself is the daily check for updates, and you can turn it off.</p>
     </details>
     <details>
       <summary>Why is there no Google Drive?</summary>
@@ -312,7 +312,7 @@ scoop install fballiano/drivecraft</code></pre>
   <section id="genai" class="genai">
     <h2>GenAI transparency</h2>
     <p>DriveCraft follows the same rules as <a href="https://mahocommerce.com">Maho</a>, the open source ecommerce platform of the same author. Read the <a href="https://mahocommerce.com/about/genai-transparency/">Maho GenAI transparency statement</a>.</p>
-    <p>Generative AI is part of the daily work on DriveCraft. We do not hide it. It lets one person make and maintain an app for three operating systems and nine clouds. Our primary tool is Claude Code, with the Claude models of Anthropic.</p>
+    <p>Generative AI is part of the daily work on DriveCraft. We do not hide it. It lets one person make and maintain an app for three operating systems and ten clouds. Our primary tool is Claude Code, with the Claude models of Anthropic.</p>
     <p>A large amount of human work stays: to define the features and the safety rules, to design the app, to review the code, to test with real accounts, and to answer issues. Automated checks and tests control each change, and the maintainer reviews each change. We never release changes that only an AI made. <a href="https://github.com/fballiano/drivecraft#genai-transparency">Read more</a>.</p>
   </section>
 </main>
