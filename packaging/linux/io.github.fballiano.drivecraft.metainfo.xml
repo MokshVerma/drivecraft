@@ -82,6 +82,16 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.11.1" date="2026-11-30">
+      <description>
+        <ul>
+          <li>Only your user can open the settings folder on macOS and Linux. DriveCraft corrects the folder of an older version at the start.</li>
+          <li>The password of the local rclone API comes from the random source of the operating system.</li>
+          <li>The rclone log does not include debug data from a sign-in in the browser.</li>
+          <li>The README has a new Security section.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.11.0" date="2026-11-20">
       <description>
         <ul>
