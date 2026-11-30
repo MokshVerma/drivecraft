@@ -8,6 +8,8 @@
 //! bisync needs modification times that rclone can set, or hashes (see
 //! https://rclone.org/overview/). A provider without them (Mega) has
 //! `computer_wins`: this computer is the master of the account.
+//! Not added: Filen (rclone keeps the password, and the API key comes from
+//! the Filen CLI) and FileLu (no modification times and no hashes).
 
 pub struct Provider {
     /// The ID of the provider in the settings, for example "drive". It is
