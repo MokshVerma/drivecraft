@@ -76,7 +76,8 @@ fn main() -> eframe::Result {
             "The window cannot start ({e}). DriveCraft starts again with a different GPU backend."
         );
         drop(guard);
-        if let Ok(exe) = std::env::current_exe() {
+        // In an AppImage, the AppImage file: its mount goes away at this exit.
+        if let Ok(exe) = autostart::exe() {
             let _ = std::process::Command::new(exe)
                 .args(std::env::args_os().skip(1))
                 .spawn();

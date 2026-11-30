@@ -8,7 +8,8 @@
 #   macOS:   DriveCraft-<version>-<name>.zip (DriveCraft.app)
 #   Windows: DriveCraft-<version>-<name>.zip
 #   Linux:   DriveCraft-<version>-<name>.tar.gz (with share/ for the
-#            desktop file, the AppStream metadata, and the icons)
+#            desktop file, the AppStream metadata, and the icons), and
+#            DriveCraft-<version>-<name>.AppImage
 #
 # macOS signature: with MACOS_SIGN_IDENTITY (a certificate SHA-1 hash or
 # name) and optional MACOS_KEYCHAIN, the app gets a Developer ID signature
@@ -50,6 +51,66 @@ copy_licenses() {
     cp licenses/rclone.txt "$1/rclone-LICENSE.txt"
     cp crates/app/assets/fonts/OFL-Inter.txt "$1/Inter-OFL.txt"
     cp crates/app/assets/icons/LICENSE-lucide.txt "$1/Lucide-LICENSE.txt"
+}
+
+# The pinned appimagetool and AppImage runtime, with their SHA-256. Without
+# --runtime-file, appimagetool downloads the latest runtime.
+appimagetool_version=1.9.1
+appimage_runtime_version=20251108
+appimage_tool_sha256() {
+    case "$1" in
+    x86_64) echo ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 ;;
+    aarch64) echo f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158 ;;
+    esac
+}
+appimage_runtime_sha256() {
+    case "$1" in
+    x86_64) echo 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d ;;
+    aarch64) echo 00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444 ;;
+    esac
+}
+
+# Downloads $1 to $2 once, and verifies the SHA-256 $3.
+fetch() {
+    if [ ! -f "$2" ]; then
+        curl -sSfL -o "$2.part" "$1"
+        mv "$2.part" "$2"
+    fi
+    if ! echo "$3  $2" | sha256sum -c --quiet -; then
+        rm -f "$2"
+        echo "The SHA-256 of $1 is wrong." >&2
+        exit 1
+    fi
+}
+
+# Makes dist/$package.AppImage from the Linux folder $1. The AppImage runs
+# usr/bin/drivecraft, with rclone in the same folder.
+appimage() {
+    local arch
+    arch=${target%%-*}
+    local tools="target/appimage-tools"
+    mkdir -p "$tools"
+    local tool="$tools/appimagetool-$appimagetool_version-$arch.AppImage"
+    local runtime="$tools/runtime-$appimage_runtime_version-$arch"
+    fetch "https://github.com/AppImage/appimagetool/releases/download/$appimagetool_version/appimagetool-$arch.AppImage" \
+        "$tool" "$(appimage_tool_sha256 "$arch")"
+    fetch "https://github.com/AppImage/type2-runtime/releases/download/$appimage_runtime_version/runtime-$arch" \
+        "$runtime" "$(appimage_runtime_sha256 "$arch")"
+    chmod +x "$tool"
+
+    local appdir="$stage/DriveCraft.AppDir"
+    local id=io.github.fballiano.drivecraft
+    mkdir -p "$appdir/usr/bin" "$appdir/usr/share/licenses"
+    cp "$1/drivecraft" "$1/rclone" "$appdir/usr/bin/"
+    cp -R "$1/share/." "$appdir/usr/share/"
+    cp -R "$1/licenses" "$appdir/usr/share/licenses/drivecraft"
+    cp "$1/share/applications/$id.desktop" "$appdir/"
+    cp "$1/share/icons/hicolor/256x256/apps/$id.png" "$appdir/$id.png"
+    ln -s "$id.png" "$appdir/.DirIcon"
+    ln -s usr/bin/drivecraft "$appdir/AppRun"
+    # The tool is an AppImage too: extract-and-run needs no FUSE.
+    ARCH=$arch APPIMAGE_EXTRACT_AND_RUN=1 "$tool" --no-appstream \
+        --runtime-file "$runtime" "$appdir" "dist/$package.AppImage" >/dev/null
 }
 
 case "$target" in
@@ -120,6 +181,7 @@ EOF
     cp packaging/linux/io.github.fballiano.drivecraft.metainfo.xml "$dir/share/metainfo/"
     cp -R packaging/linux/icons "$dir/share/icons"
     tar -C "$stage" -czf "dist/$package.tar.gz" DriveCraft
+    appimage "$dir"
     ;;
 *)
     echo "No package format for $target." >&2
@@ -127,4 +189,4 @@ EOF
     ;;
 esac
 
-echo "dist/$(ls dist | grep -F "$package")"
+for f in dist/"$package".*; do echo "$f"; done

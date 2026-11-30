@@ -1,7 +1,7 @@
 //! The check for a new version of DriveCraft.
 //!
 //! Only installs that no package manager updates check: a zip, an
-//! installer, or a Linux tar.gz from the GitHub release page (and winget,
+//! installer, or a Linux tar.gz or AppImage from the GitHub release page (and winget,
 //! which uses the same installer). Homebrew, Scoop, Flatpak, and the AUR
 //! update DriveCraft themselves.
 //!

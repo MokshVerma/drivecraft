@@ -106,7 +106,8 @@ jobs:
       - name: Install Linux libraries
         if: runner.os == 'Linux'
         run: |
-          scripts/ci-apt.sh libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+          # appimagetool (scripts/package.sh) needs file.
+          scripts/ci-apt.sh libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev file
       - name: Install rustup and clang (Windows on Arm)
         if: matrix.target == 'aarch64-pc-windows-msvc'
         run: |

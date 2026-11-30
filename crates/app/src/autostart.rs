@@ -51,10 +51,24 @@ pub fn set(enabled: bool) -> Result<(), String> {
     }
 }
 
-/// The DriveCraft binary that the login start runs.
-#[cfg(any(windows, target_os = "linux"))]
-fn exe() -> Result<std::path::PathBuf, String> {
+/// The program that starts DriveCraft: the login start runs it, and so does
+/// a new start after a GPU failure. In an AppImage, it is the AppImage file
+/// (`$APPIMAGE`): the binary is in a mount folder that changes at each start
+/// and goes away when DriveCraft stops.
+pub fn exe() -> Result<std::path::PathBuf, String> {
+    if let Some(appimage) = appimage(std::env::var_os("APPIMAGE")) {
+        return Ok(appimage);
+    }
     std::env::current_exe().map_err(|e| format!("cannot find the DriveCraft binary: {e}"))
+}
+
+/// The AppImage file from the value of `$APPIMAGE`, when it is a file.
+fn appimage(value: Option<std::ffi::OsString>) -> Option<std::path::PathBuf> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    let path = std::path::PathBuf::from(value?);
+    (path.is_absolute() && path.is_file()).then_some(path)
 }
 
 #[cfg(target_os = "macos")]
@@ -288,6 +302,22 @@ mod linux {
             let text = desktop_file("/home/demo/Apps/Drive Craft/drivecraft");
             assert!(text.contains("Exec=\"/home/demo/Apps/Drive Craft/drivecraft\" --autostart\n"));
             assert_eq!(exec_quote("/a/100%/$x"), "\"/a/100%%/\\\\$x\"");
+        }
+
+        #[test]
+        fn appimage_needs_an_absolute_file() {
+            use super::super::appimage;
+            let dir =
+                std::env::temp_dir().join(format!("drivecraft-appimage-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let file = dir.join("DriveCraft.AppImage");
+            std::fs::write(&file, b"").unwrap();
+            assert_eq!(appimage(Some(file.clone().into())), Some(file));
+            assert_eq!(appimage(Some(dir.clone().into())), None);
+            assert_eq!(appimage(Some("DriveCraft.AppImage".into())), None);
+            assert_eq!(appimage(Some(dir.join("missing").into())), None);
+            assert_eq!(appimage(None), None);
+            std::fs::remove_dir_all(&dir).unwrap();
         }
     }
 }
