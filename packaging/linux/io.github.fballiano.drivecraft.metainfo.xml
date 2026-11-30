@@ -82,6 +82,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.12.0" date="2026-11-30">
+      <description>
+        <ul>
+          <li>A new Linux package: an AppImage for x64 and Arm. It is one file that you make executable and start.</li>
+          <li>In an AppImage, the start at login uses the path of the AppImage file.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.11.1" date="2026-11-30">
       <description>
         <ul>
