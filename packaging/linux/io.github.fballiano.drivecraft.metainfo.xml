@@ -29,6 +29,7 @@
       <li>Yandex Disk</li>
       <li>iCloud Drive</li>
       <li>MEGA</li>
+      <li>Nextcloud</li>
     </ul>
     <p>Highlights:</p>
     <ul>
@@ -82,6 +83,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.13.0" date="2026-11-30">
+      <description>
+        <ul>
+          <li>New: Nextcloud. You type the address of your server, sign in on your server in your browser, and approve DriveCraft. Your server gives an app password for this device. You can revoke it in Nextcloud.</li>
+          <li>The activity list no longer shows a download when the sync only compared two equal files.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.12.0" date="2026-11-30">
       <description>
         <ul>
