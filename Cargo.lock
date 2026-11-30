@@ -1061,6 +1061,7 @@ dependencies = [
  "anyhow",
  "base64",
  "dirs",
+ "getrandom 0.4.3",
  "md-5",
  "serde",
  "serde_json",

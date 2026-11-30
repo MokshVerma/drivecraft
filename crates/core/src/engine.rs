@@ -402,7 +402,7 @@ impl Engine {
         build_rclone: Option<PathBuf>,
     ) -> Result<Engine> {
         let settings = Settings::load()?;
-        fs::create_dir_all(Settings::dir())?;
+        crate::settings::create_private_dir(&Settings::dir())?;
         let binary = find_binary(&settings.rclone_path, build_rclone.as_deref())?;
         let config = Settings::rclone_config_file();
         let copied = copy_old_accounts(&binary, &settings, &config);
@@ -699,13 +699,14 @@ impl Engine {
             ],
         };
         // The log file shows where a sign-in stops, for example at a proxy
-        // server.
+        // server. Not DEBUG: users attach the log to public issues, and the
+        // debug lines of a sign-in can contain the token.
         let mut all: Vec<String> = vec![
             "--config".into(),
             Settings::rclone_config_file().display().to_string(),
             "--log-file".into(),
             Settings::log_file().display().to_string(),
-            "--log-level=DEBUG".into(),
+            "--log-level=INFO".into(),
         ];
         all.append(&mut args);
         let binary = self.binary.clone();

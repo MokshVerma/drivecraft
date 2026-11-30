@@ -230,6 +230,34 @@ DriveCraft does the check when you select a folder, and again before each sync.
 
 When a sync finds a file with different content on the two sides, and there is no earlier sync to compare with, DriveCraft keeps the newer version. This occurs at the first sync, after a change of folders, and after **Full resync**.
 
+## Security
+
+DriveCraft has no server and no account of its own. Your files and your sign-in go only between your computer and your cloud provider.
+
+### What protects your data
+
+- **Open source.** All the code is on GitHub, so anyone can examine it. The packages come from this code: GitHub Actions builds them in public from each release tag.
+- **A trusted sync engine.** rclone does the sign-in and the sync. Many people and companies use rclone, and many people examine its code. DriveCraft does not write its own sync engine or its own sign-in.
+- **A fixed rclone.** The build downloads one fixed rclone version from rclone.org and compares it with the SHA-256 list of that release. A damaged download stops the build. DriveCraft never uses a different rclone from your computer.
+- **Signed for macOS.** The macOS app has the Developer ID signature of the author, and Apple notarizes it. Homebrew and Scoop check the SHA-256 hash of each package.
+- **The sign-in in your browser.** For most providers, you type your password on the page of the provider, so DriveCraft never sees your password.
+- **No stored password.** iCloud Drive and MEGA need your password in DriveCraft. DriveCraft gives the password to rclone for the sign-in only. Then it removes the password from the rclone file. If DriveCraft stops during a sign-in, it removes the password at the next start. When the provider ends the session, you sign in again.
+- **No password on the command line.** DriveCraft sends passwords to rclone through the local rclone API, so the list of processes does not show them.
+- **A closed local API.** DriveCraft controls rclone through the rclone API on `127.0.0.1` only. Other computers cannot connect to it. Each start makes a new random password of 256 bits for this API.
+- **Private files.** On macOS and Linux, only your user can open the settings folder (mode 700). The rclone file and the rclone session file are also private (mode 600). On Windows, the settings folder is in your user profile.
+- **Its own rclone file.** DriveCraft does not read or change the accounts of your own rclone.
+- **No telemetry.** DriveCraft sends no data about you or your files. It makes only one request for itself: the daily check for updates on GitHub. This check never downloads or installs code, and you can turn it off.
+- **Short logs.** The rclone log does not include debug data from the sign-in.
+
+### What DriveCraft does not protect against
+
+- **Other programs of your user.** rclone keeps the sign-in token in its file as plain text. rclone always does this, unless you encrypt its file with a password. A program that runs as your user can read the token. With the token, the program can open your full cloud account from a different computer, not only the synced folders. Install only programs that you trust.
+- **Backups.** A backup of the settings folder (for example Time Machine) also has a copy of the token.
+
+### If you lose your computer
+
+Remove the access of the lost computer in the security settings of your cloud provider. For most providers, the sign-in of DriveCraft shows the name "rclone" in the list of connected apps. For iCloud Drive and MEGA, change your password and sign out of the other sessions.
+
 ## Questions and answers
 
 ### Is DriveCraft an app for rclone?
@@ -275,6 +303,7 @@ DriveCraft syncs each account every 10 minutes by default. To sync immediately, 
 DriveCraft has no server. Your files go directly between your computer and your cloud.
 For most providers, you sign in in your browser, so DriveCraft never sees your password. For iCloud Drive and MEGA, DriveCraft gives the password to rclone for the sign-in only, and then removes it.
 DriveCraft sends no telemetry. The only request that it makes for itself is the daily check for updates, and you can turn it off.
+For more, see [Security](#security).
 
 ### Why is there no Google Drive?
 
@@ -389,6 +418,8 @@ DriveCraft is available under the MIT license or the Apache License 2.0, at your
 | File list of each account after its last sync | `~/Library/Application Support/drivecraft/snapshot-<id>.json` |
 | rclone session (port and password, mode 600) | `~/Library/Application Support/drivecraft/rclone-session.json` |
 | rclone accounts (mode 600) | `~/Library/Application Support/drivecraft/rclone.conf` |
+
+The settings folder has mode 700: only your user can open it.
 
 `<id>` is the rclone remote of the account: `onedrive`, `onedrive-2`, and so on. Settings from a version with one account change to the new format at the first start. The files of that account get the new names, so no full resync is necessary.
 

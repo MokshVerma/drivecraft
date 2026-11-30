@@ -32,7 +32,7 @@ pub enum Start {
 /// Takes the lock in `dir`, or asks the instance that has it to show its
 /// window.
 pub fn start(dir: &Path) -> io::Result<Start> {
-    std::fs::create_dir_all(dir)?;
+    drivecraft_core::settings::create_private_dir(dir)?;
     let file = OpenOptions::new()
         .create(true)
         .truncate(false)

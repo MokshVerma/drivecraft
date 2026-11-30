@@ -255,6 +255,21 @@ impl KeepState {
     }
 }
 
+/// Creates `dir` (the settings folder) that only the current user can open.
+/// It also corrects an existing folder from an older version. The folder
+/// holds the rclone file, the log, and the lists of the synced files.
+pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if fs::metadata(dir)?.permissions().mode() & 0o777 != 0o700 {
+            fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
+        }
+    }
+    Ok(())
+}
+
 impl Settings {
     pub fn dir() -> PathBuf {
         dirs::config_dir()
@@ -356,7 +371,7 @@ impl Settings {
     }
 
     pub fn save(&self) -> Result<()> {
-        fs::create_dir_all(Self::dir())?;
+        create_private_dir(&Self::dir())?;
         let tmp = Self::file().with_extension("toml.tmp");
         fs::write(&tmp, toml::to_string_pretty(self)?)?;
         fs::rename(&tmp, Self::file())?;
@@ -825,6 +840,22 @@ mod tests {
         assert_eq!((again, migrated), (s, None));
         // No account at all: nothing to migrate.
         assert_eq!(Settings::parse("").unwrap(), (Settings::default(), None));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn settings_dir_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join("drivecraft-private-dir");
+        let _ = fs::remove_dir_all(&dir);
+        let mode = |d: &Path| fs::metadata(d).unwrap().permissions().mode() & 0o777;
+        create_private_dir(&dir).unwrap();
+        assert_eq!(mode(&dir), 0o700);
+        // A folder from an older version becomes private.
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        create_private_dir(&dir).unwrap();
+        assert_eq!(mode(&dir), 0o700);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
