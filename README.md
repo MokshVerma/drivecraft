@@ -418,3 +418,13 @@ DriveCraft needs a Google sign-in of its own first. The code for Google Drive is
 - Phase 1 (this version): one or more accounts of OneDrive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, and MEGA; one local folder for each account with selective sync; sync at an interval.
 - Phase 2: tray icon, immediate sync when a local file changes, notifications, a conflict window.
 - Phase 3: integration with Finder and Explorer (status icons, placeholder files).
+
+## Star history
+
+<a href="https://www.star-history.com/?repos=fballiano%2Fdrivecraft&type=date&legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=fballiano/drivecraft&type=date&theme=dark&legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=fballiano/drivecraft&type=date&legend=top-left" />
+    <img alt="The star history chart of DriveCraft" src="https://api.star-history.com/svg?repos=fballiano/drivecraft&type=date&legend=top-left" />
+  </picture>
+</a>
