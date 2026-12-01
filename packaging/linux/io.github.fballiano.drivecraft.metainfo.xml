@@ -83,6 +83,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.13.1" date="2026-12-01">
+      <description>
+        <ul>
+          <li>The welcome page scrolls. Before, the bottom of a sign-in form was out of reach on a small screen or with a large display scale.</li>
+          <li>Cancel stops a sign-in in the browser at once. Before, the sign-in stopped only after 15 minutes.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.13.0" date="2026-11-30">
       <description>
         <ul>
