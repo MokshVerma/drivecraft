@@ -8,6 +8,7 @@ pub mod icloud;
 pub mod kdrive;
 pub mod listings;
 pub mod nextcloud;
+pub mod onedrive;
 pub mod other_clients;
 pub mod providers;
 pub mod rclone;

@@ -42,6 +42,7 @@
 	Cannot list the folders of "{name}": {error}	"{name}" hesabının klasörleri listelenemiyor: {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	{folder} klasörü Çöp Sepeti'ne taşınamıyor. DriveCraft oturumu kapatmadı
 	cannot open the Run key: {error}	Run anahtarı açılamıyor: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	OneDrive'ınızın sürücüleri okunamıyor: {error}. DriveCraft hesabın ilk sürücüsünü kullanıyor.
 	Cannot read the storage use: {error}	Depolama kullanımı okunamıyor: {error}
 	cannot read the user of the Nextcloud account	Nextcloud hesabının kullanıcısı okunamıyor
 	cannot read the user of the Nextcloud account (HTTP {status})	Nextcloud hesabının kullanıcısı okunamıyor (HTTP {status})
@@ -64,7 +65,7 @@
 	Change…	Değiştir…
 	Check for updates	Güncellemeleri denetle
 	Checking for changes…	Değişiklikler denetleniyor…
-	Choose a kDrive	Bir kDrive seçin
+	Choose a drive	Bir sürücü seçin
 	Choose folders	Klasörleri seç
 	Choose the folders for this computer	Bu bilgisayar için klasörleri seçin
 	Choose the folders for this computer.	Bu bilgisayar için klasörleri seçin.
@@ -216,6 +217,7 @@
 	The name in DriveCraft. It does not change the folder.	DriveCraft'taki ad. Klasörü değiştirmez.
 	the Nextcloud server answered with HTTP {status}	Nextcloud sunucusu HTTP {status} ile yanıt verdi
 	the Nextcloud server sent an unexpected answer	Nextcloud sunucusu beklenmeyen bir yanıt gönderdi
+	the OneDrive token is not valid	OneDrive belirteci geçerli değil
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	sağlayıcı indirmeyi durdurdu, çünkü hesabınızın aktarım sınırı doldu. Ücretsiz bir MEGA hesabı birkaç saat sonra yeniden aktarım hakkı alır. DriveCraft her eşitlemede yeniden dener ve kaldığı yerden devam eder.
 	the sign-in took too long. Try again.	oturum açma çok uzun sürdü. Yeniden deneyin.
 	The sync failed: {error}	Eşitleme başarısız oldu: {error}
@@ -259,9 +261,10 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	"{name}" hesabında oturumu kapattınız. Hesabın {folder} klasörü Çöp Sepeti'nde.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	"{name}" hesabında oturumu kapattınız. Hesabın {folder} klasörü bu bilgisayarda kalır.
 	You stopped the sign-in.	Oturum açmayı durdurdunuz.
-	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Hesabınızda birden fazla kDrive var. Bu bilgisayarla eşitlenecek kDrive'ı seçin. Bir kDrive daha eşitlemek için hesabı yeniden ekleyin.
 	Your account is in sync.	Hesabınız eşitlenmiş durumda.
 	Your accounts on this computer.	Bu bilgisayardaki hesaplarınız.
+	Your OneDrive	OneDrive'ınız
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	{provider} hesabınızda birden fazla sürücü var. Bu bilgisayarla eşitlenecek sürücüyü seçin. Bir sürücü daha eşitlemek için hesabı yeniden ekleyin.
 	{action} · in {folder}	{action} · {folder} klasöründe
 	{action} · in the root	{action} · kök klasörde
 	{action} · {account} · in {folder}	{action} · {account} · {folder} klasöründe

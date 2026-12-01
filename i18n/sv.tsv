@@ -42,6 +42,7 @@
 	Cannot list the folders of "{name}": {error}	Det går inte att visa mapparna i "{name}": {error}
 	Cannot move {folder} to the Trash. DriveCraft did not sign out	Det går inte att flytta {folder} till papperskorgen. DriveCraft loggade inte ut
 	cannot open the Run key: {error}	det går inte att öppna Run-nyckeln: {error}
+	Cannot read the drives of your OneDrive: {error}. DriveCraft uses the first drive of the account.	Det går inte att läsa enheterna i din OneDrive: {error}. DriveCraft använder kontots första enhet.
 	Cannot read the storage use: {error}	Det går inte att läsa lagringsanvändningen: {error}
 	cannot read the user of the Nextcloud account	det går inte att läsa användaren för Nextcloud-kontot
 	cannot read the user of the Nextcloud account (HTTP {status})	det går inte att läsa användaren för Nextcloud-kontot (HTTP {status})
@@ -64,7 +65,7 @@
 	Change…	Ändra…
 	Check for updates	Sök efter uppdateringar
 	Checking for changes…	Söker efter ändringar…
-	Choose a kDrive	Välj en kDrive
+	Choose a drive	Välj en enhet
 	Choose folders	Välj mappar
 	Choose the folders for this computer	Välj mapparna för den här datorn
 	Choose the folders for this computer.	Välj mapparna för den här datorn.
@@ -216,6 +217,7 @@
 	The name in DriveCraft. It does not change the folder.	Namnet i DriveCraft. Det ändrar inte mappen.
 	the Nextcloud server answered with HTTP {status}	Nextcloud-servern svarade med HTTP {status}
 	the Nextcloud server sent an unexpected answer	Nextcloud-servern skickade ett oväntat svar
+	the OneDrive token is not valid	OneDrive-token är inte giltig
 	the provider stopped the download, because the transfer limit of your account is used up. A free MEGA account gets more transfer after some hours. DriveCraft tries again at each sync, and continues where it stopped.	tjänsten stoppade nedladdningen, eftersom överföringsgränsen för ditt konto är förbrukad. Ett gratis MEGA-konto får mer överföring efter några timmar. DriveCraft försöker igen vid varje synkronisering och fortsätter där den stoppade.
 	the sign-in took too long. Try again.	inloggningen tog för lång tid. Försök igen.
 	The sync failed: {error}	Synkroniseringen misslyckades: {error}
@@ -259,9 +261,10 @@
 	You signed out of "{name}". Its folder {folder} is in the Trash.	Du loggade ut från "{name}". Mappen {folder} ligger i papperskorgen.
 	You signed out of "{name}". Its folder {folder} stays on this computer.	Du loggade ut från "{name}". Mappen {folder} finns kvar på den här datorn.
 	You stopped the sign-in.	Du avbröt inloggningen.
-	Your account has more than one kDrive. Choose the kDrive that syncs with this computer. To sync one more kDrive, add the account again.	Ditt konto har mer än en kDrive. Välj den kDrive som ska synkroniseras med den här datorn. Lägg till kontot igen för att synkronisera ytterligare en kDrive.
 	Your account is in sync.	Ditt konto är synkroniserat.
 	Your accounts on this computer.	Dina konton på den här datorn.
+	Your OneDrive	Din OneDrive
+	Your {provider} account has more than one drive. Choose the drive that syncs with this computer. To sync one more drive, add the account again.	Ditt {provider}-konto har mer än en enhet. Välj den enhet som ska synkroniseras med den här datorn. Lägg till kontot igen för att synkronisera ytterligare en enhet.
 	{action} · in {folder}	{action} · i {folder}
 	{action} · in the root	{action} · i rotmappen
 	{action} · {account} · in {folder}	{action} · {account} · i {folder}

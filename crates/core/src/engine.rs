@@ -29,7 +29,7 @@ use crate::settings::{
     Account, Settings, check_local_dir, filters_match_last_resync, is_safe_relative,
     new_account_dir, nfc,
 };
-use crate::signin::{ConfigStep, SignInStep, config_step, expired};
+use crate::signin::{ConfigStep, Drive, SignInStep, config_step, expired};
 use crate::snapshot::{ChangeKind, FileChange, Snapshot, added, diff, mark_conflicts};
 
 #[derive(Debug)]
@@ -368,6 +368,10 @@ struct Engine {
     removing: Option<String>,
     /// The sign-in that runs. Only one runs at a time.
     signing_in: Option<SignInRun>,
+    /// The drive options that a sign-in again could not write back
+    /// (`keep_drive`), for each account. The next sign-in again restores
+    /// them, not the drive that `config reconnect` selected.
+    lost_drives: HashMap<String, Vec<(&'static str, String)>>,
     /// When rclone stopped by itself, in the last `RCLONE_EXIT_WINDOW`.
     rclone_exits: Vec<Instant>,
     /// True when this install checks for updates (`update::wanted`).
@@ -383,6 +387,16 @@ const UPDATE_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 /// `MAX_RCLONE_EXITS` times in `RCLONE_EXIT_WINDOW`.
 const MAX_RCLONE_EXITS: usize = 3;
 const RCLONE_EXIT_WINDOW: Duration = Duration::from_secs(10 * 60);
+
+/// The rclone options that select the drive of a remote (OneDrive, kDrive).
+const KEPT_OPTIONS: &[&str] = &["drive_id", "drive_type"];
+
+/// A drive in `SignInStep::Choose`, with the rclone options that select it:
+/// `drive_id` (kDrive), and also `drive_type` (OneDrive).
+struct DriveChoice {
+    drive: Drive,
+    options: Vec<(&'static str, String)>,
+}
 
 /// A sign-in that runs.
 struct SignInRun {
@@ -407,9 +421,15 @@ struct SignInRun {
     /// sign-in as a different user must not change it: bisync would see
     /// different files and delete the local copies.
     webdav_url: Option<String>,
-    /// The IDs of the drives in `SignInStep::Choose`, while the sign-in
-    /// waits for the choice of the user. Else empty.
-    drives: Vec<String>,
+    /// The drive options of an account that signs in again in the browser,
+    /// with their values before the sign-in. `config reconnect` answers
+    /// the drive question again with the first drive of the list (OneDrive
+    /// for work or school can have more). A different drive makes bisync
+    /// see different files and delete the local copies.
+    kept: Vec<(&'static str, String)>,
+    /// The drives in `SignInStep::Choose`, while the sign-in waits for the
+    /// choice of the user. Else empty.
+    drives: Vec<DriveChoice>,
 }
 
 impl SignInRun {
@@ -489,6 +509,7 @@ impl Engine {
             last_folder_check: Instant::now(),
             removing: None,
             signing_in: None,
+            lost_drives: HashMap::new(),
             rclone_exits: Vec::new(),
             update_wanted: crate::update::wanted(),
             last_update_check: None,
@@ -705,6 +726,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
             drives: Vec::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
@@ -837,6 +859,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
             drives: Vec::new(),
         };
         if matches!(p.sign_in, SignIn::LoginFlow) {
@@ -860,6 +883,27 @@ impl Engine {
             run.webdav_url = url;
             return self.login_flow(run, server);
         }
+        // Without the drive of the account, the reconnect could select
+        // another drive (`SignInRun::kept`).
+        run.kept = match self.lost_drives.get(id) {
+            Some(kept) => kept.clone(),
+            None => match self.rc.call("config/get", json!({ "name": id })) {
+                Ok(remote) => KEPT_OPTIONS
+                    .iter()
+                    .filter_map(|&k| remote[k].as_str().map(|v| (k, v.to_string())))
+                    .collect(),
+                Err(e) => {
+                    self.error(
+                        Some(id),
+                        tf(
+                            "Cannot sign in again: {error}",
+                            &[("error", &format!("{e:#}"))],
+                        ),
+                    );
+                    return;
+                }
+            },
+        };
         self.browser_sign_in(run, None);
     }
 
@@ -1047,6 +1091,7 @@ impl Engine {
             state: None,
             stop: None,
             webdav_url: None,
+            kept: Vec::new(),
             drives: Vec::new(),
         };
         if again && !session_keys.is_empty() {
@@ -1193,16 +1238,17 @@ impl Engine {
         let Some(run) = self.signing_in.take() else {
             return;
         };
-        // A new kDrive account needs its drive first. A sign-in again keeps
-        // the drive of the account.
-        if run.provider == "kdrive" && !run.again {
+        // A new kDrive or OneDrive account needs its drive first. A sign-in
+        // again keeps the drive of the account (`SignInRun::kept`).
+        if !run.again && matches!(run.provider.as_str(), "kdrive" | "onedrive") {
             return self.find_drives(run);
         }
         self.sign_in_accepted(run);
     }
 
-    /// Asks Infomaniak for the drives of a new kDrive account (`kdrive.rs`).
-    /// One drive: the account uses it. More: the user selects one.
+    /// Asks the provider for the drives of a new account (`kdrive.rs`,
+    /// `onedrive.rs`). One drive: the account uses it. More: the user
+    /// selects one.
     fn find_drives(&mut self, mut run: SignInRun) {
         self.emit.send(Event::SignIn(SignInStep::Working {
             account: run.account(),
@@ -1212,14 +1258,48 @@ impl Engine {
             .call("config/get", json!({ "name": run.id }))
             .ok()
             .and_then(|v| v["token"].as_str().map(String::from));
-        let drives = match token {
-            Some(token) => crate::kdrive::drives(&token),
-            None => Err(anyhow!(t("the kDrive token is not valid"))),
+        let onedrive = run.provider == "onedrive";
+        let drives: Result<Vec<DriveChoice>> = match (token, onedrive) {
+            (Some(token), true) => crate::onedrive::drives(&token).map(|drives| {
+                drives
+                    .into_iter()
+                    .map(|d| DriveChoice {
+                        options: vec![("drive_id", d.id.clone()), ("drive_type", d.drive_type)],
+                        drive: Drive {
+                            id: d.id,
+                            name: d.name,
+                        },
+                    })
+                    .collect()
+            }),
+            (Some(token), false) => crate::kdrive::drives(&token).map(|drives| {
+                drives
+                    .into_iter()
+                    .map(|d| DriveChoice {
+                        options: vec![("drive_id", d.id.clone())],
+                        drive: d,
+                    })
+                    .collect()
+            }),
+            (None, true) => Err(anyhow!(t("the OneDrive token is not valid"))),
+            (None, false) => Err(anyhow!(t("the kDrive token is not valid"))),
         };
         // The thread of the browser sign-in ended: Cancel must not wait for
         // it (`cancel_sign_in`).
         run.stop = None;
         match drives {
+            // rclone selected a drive already: the first one of the list.
+            Err(e) if onedrive => {
+                self.log(
+                    None,
+                    tf(
+                        "Cannot read the drives of your OneDrive: {error}. DriveCraft uses \
+                       the first drive of the account.",
+                        &[("error", &format!("{e:#}"))],
+                    ),
+                );
+                self.sign_in_accepted(run);
+            }
             Err(e) => {
                 self.signing_in = Some(run);
                 self.sign_in_failed(format!("{e:#}"));
@@ -1228,13 +1308,21 @@ impl Engine {
                 self.signing_in = Some(run);
                 self.sign_in_failed(t("this Infomaniak account has no kDrive").into());
             }
-            Ok(drives) if drives.len() == 1 => self.set_drive(run, &drives[0].id),
+            Ok(mut drives) if drives.len() == 1 => {
+                let options = drives.remove(0).options;
+                self.set_drive(run, &options);
+            }
             Ok(drives) => {
-                run.drives = drives.iter().map(|d| d.id.clone()).collect();
                 let account = run.account();
+                let provider = run.provider.clone();
+                let list = drives.iter().map(|c| c.drive.clone()).collect();
+                run.drives = drives;
                 self.signing_in = Some(run);
-                self.emit
-                    .send(Event::SignIn(SignInStep::Choose { account, drives }));
+                self.emit.send(Event::SignIn(SignInStep::Choose {
+                    account,
+                    provider,
+                    drives: list,
+                }));
             }
         }
     }
@@ -1244,31 +1332,25 @@ impl Engine {
         let Some(run) = self.signing_in.take() else {
             return;
         };
-        if !run.drives.contains(&drive) {
+        let Some(options) = run
+            .drives
+            .iter()
+            .find(|c| c.drive.id == drive)
+            .map(|c| c.options.clone())
+        else {
             self.signing_in = Some(run);
             return;
-        }
+        };
         self.emit.send(Event::SignIn(SignInStep::Working {
             account: run.account(),
         }));
-        self.set_drive(run, &drive);
+        self.set_drive(run, &options);
     }
 
     /// Writes the drive to the remote, then the sign-in continues.
-    fn set_drive(&mut self, mut run: SignInRun, drive: &str) {
+    fn set_drive(&mut self, mut run: SignInRun, options: &[(&'static str, String)]) {
         run.drives.clear();
-        // Non-interactive: rclone saves the value, then returns its next
-        // question ("Token already configured - replace it?"). DriveCraft
-        // ignores the question, so the token stays (tested with v1.76.0).
-        let out = self.rc.call(
-            "config/update",
-            json!({
-                "name": run.id,
-                "parameters": { "drive_id": drive },
-                "opt": { "nonInteractive": true },
-            }),
-        );
-        if let Err(e) = out {
+        if let Err(e) = self.set_options(&run.id, options) {
             self.signing_in = Some(run);
             return self.sign_in_failed(format!("{e:#}"));
         }
@@ -1297,6 +1379,24 @@ impl Engine {
         self.emit.send(Event::SignIn(SignInStep::Idle));
     }
 
+    /// Writes options to the remote. Non-interactive: rclone saves the
+    /// values, then returns its next question about the token (OneDrive:
+    /// "Already have a token - refresh?", kDrive: "Token already
+    /// configured - replace it?"). DriveCraft ignores the question, so the
+    /// token stays (tested with v1.76.0).
+    fn set_options(&self, id: &str, options: &[(&str, String)]) -> Result<()> {
+        let parameters: serde_json::Map<String, Value> = options
+            .iter()
+            .map(|(k, v)| (k.to_string(), Value::from(v.as_str())))
+            .collect();
+        self.rc.call(
+            "config/update",
+            json!({ "name": id, "parameters": parameters, "opt": { "nonInteractive": true } }),
+        )?;
+        let _ = self.rc.call("fscache/clear", json!({}));
+        Ok(())
+    }
+
     fn sign_in_finish(&mut self, run: SignInRun) {
         if !run.again {
             if let Err(e) = self.add_account(run.id.clone(), run.provider.clone()) {
@@ -1318,6 +1418,24 @@ impl Engine {
         // runs: `sign_in_with_password` checks that).
         if run.restart && self.sync.is_none() {
             self.restart_rclone();
+        }
+        if let Err(e) = self.keep_drive(&run) {
+            // The remote can use another drive now: no sync until a sign-in
+            // again restores the drive.
+            self.lost_drives.insert(run.id.clone(), run.kept.clone());
+            if let Some(a) = self.settings.account_mut(&run.id) {
+                a.needs_sign_in = true;
+                self.save();
+            }
+            self.forget_password(&run);
+            self.error(
+                Some(&run.id),
+                tf(
+                    "Cannot sign in again: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
+            return;
         }
         let _ = self.rc.call("fscache/clear", json!({}));
         if let Err(e) = self.list_dir(&run.id, "") {
@@ -1347,6 +1465,26 @@ impl Engine {
         );
         self.mark_due(&run.id);
         self.refresh_about(&run.id);
+    }
+
+    /// Writes back the drive options that `config reconnect` changed
+    /// (`SignInRun::kept`).
+    fn keep_drive(&mut self, run: &SignInRun) -> Result<()> {
+        if run.kept.is_empty() {
+            return Ok(());
+        }
+        let remote = self.rc.call("config/get", json!({ "name": run.id }))?;
+        let changed: Vec<(&str, String)> = run
+            .kept
+            .iter()
+            .filter(|(k, v)| remote[*k].as_str() != Some(v.as_str()))
+            .map(|(k, v)| (*k, v.clone()))
+            .collect();
+        if !changed.is_empty() {
+            self.set_options(&run.id, &changed)?;
+        }
+        self.lost_drives.remove(&run.id);
+        Ok(())
     }
 
     /// Removes the password from the rclone file. rclone continues with
@@ -1931,6 +2069,8 @@ impl Engine {
                 .is_none_or(|a| a.awaiting_selection || a.needs_sign_in)
             {
                 self.removing = None;
+            } else if self.signs_in_again(&id) {
+                return; // It waits for the end of the sign-in.
             } else {
                 self.start_sync(&id);
                 return;
@@ -1944,12 +2084,21 @@ impl Engine {
             };
             !a.awaiting_selection
                 && !a.needs_sign_in
+                && !self.signs_in_again(&a.id)
                 && (r.last_sync.is_none_or(|t| t.elapsed() >= interval)
                     || (a.has_pending() && r.last_ok))
         });
         if let Some(id) = due.map(|a| a.id.clone()) {
             self.start_sync(&id);
         }
+    }
+
+    /// True while the account signs in again. `config reconnect` can write
+    /// another drive until `keep_drive` restores it, so no sync starts.
+    fn signs_in_again(&self, id: &str) -> bool {
+        self.signing_in
+            .as_ref()
+            .is_some_and(|r| r.again && r.id == id)
     }
 
     fn start_sync(&mut self, id: &str) {
@@ -1962,8 +2111,8 @@ impl Engine {
         if a.awaiting_selection {
             return; // The first sync waits for `Command::ConfirmSelection`.
         }
-        if a.needs_sign_in {
-            return; // It waits for `Command::SignInAgain`.
+        if a.needs_sign_in || self.signs_in_again(id) {
+            return; // It waits for `Command::SignInAgain`, or for its end.
         }
         // Before a switch change, sync once with the old selection, so that no
         // local change is lost. Without a previous sync (needs_resync) this is
