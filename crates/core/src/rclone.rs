@@ -13,6 +13,8 @@ use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::i18n::{t, tf};
+
 const USER: &str = "drivecraft";
 
 /// Finds the rclone binary:
@@ -32,18 +34,18 @@ pub fn find_binary(setting: &str, build_rclone: Option<&Path>) -> Result<PathBuf
     } else {
         "rclone"
     };
-    let exe = std::env::current_exe().context("cannot find the DriveCraft binary")?;
+    let exe = std::env::current_exe().with_context(|| t("cannot find the DriveCraft binary"))?;
     let dir = exe
         .parent()
-        .context("the DriveCraft binary has no folder")?;
+        .with_context(|| t("the DriveCraft binary has no folder"))?;
     let mut candidates = vec![dir.join(name), dir.join("../Resources").join(name)];
     candidates.extend(build_rclone.map(Path::to_path_buf));
     match candidates.iter().find(|p| p.is_file()) {
         Some(found) => Ok(found.clone()),
-        None => bail!(
-            "the bundled rclone is missing. Expected it at {}",
-            candidates[0].display()
-        ),
+        None => bail!(tf(
+            "the bundled rclone is missing. Expected it at {file}",
+            &[("file", &candidates[0].display().to_string())]
+        )),
     }
 }
 
@@ -161,7 +163,7 @@ impl Client {
             .post(&format!("{}/{method}", self.url))
             .header("Authorization", &self.auth)
             .send_json(&params)
-            .with_context(|| format!("{method}: no connection to rclone"))?;
+            .with_context(|| tf("{method}: no connection to rclone", &[("method", method)]))?;
         let status = resp.status().as_u16();
         let body: Value = resp.body_mut().read_json().unwrap_or(Value::Null);
         if status != 200 {
@@ -232,7 +234,12 @@ impl Rclone {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-            .with_context(|| format!("cannot start \"{}\"", binary.display()))?;
+            .with_context(|| {
+                tf(
+                    "cannot start \"{file}\"",
+                    &[("file", &binary.display().to_string())],
+                )
+            })?;
         let mut rc = Rclone {
             child,
             client: Client::new(port, &pass, Duration::from_secs(300)),
@@ -243,19 +250,22 @@ impl Rclone {
         let deadline = Instant::now() + Duration::from_secs(15);
         loop {
             if let Some(status) = rc.child.try_wait()? {
-                bail!(
-                    "rclone stopped at start ({status}). See {}",
-                    log_file.display()
-                );
+                bail!(tf(
+                    "rclone stopped at start ({status}). See {file}",
+                    &[
+                        ("status", &status.to_string()),
+                        ("file", &log_file.display().to_string())
+                    ]
+                ));
             }
             if rc.call("rc/noop", json!({})).is_ok() {
                 break;
             }
             if Instant::now() > deadline {
-                bail!(
-                    "rclone did not answer in 15 seconds. See {}",
-                    log_file.display()
-                );
+                bail!(tf(
+                    "rclone did not answer in 15 seconds. See {file}",
+                    &[("file", &log_file.display().to_string())]
+                ));
             }
             sleep(Duration::from_millis(100));
         }

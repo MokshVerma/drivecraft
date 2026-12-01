@@ -124,6 +124,15 @@ case "$target" in
     copy_licenses "$app/Contents/Resources/licenses"
     # CFBundleShortVersionString takes only digits and dots.
     plain_version=$(echo "$version" | sed 's/[^0-9.].*//')
+    # macOS shows its own panels (the folder picker) in the languages of i18n/*.tsv.
+    localizations="<string>en</string>"
+    for catalog in i18n/*.tsv; do
+        code=$(basename "$catalog" .tsv)
+        lang=${code%%-*}
+        # Apple writes the region in capitals: pt-BR.
+        region=$(echo "${code#"$lang"}" | tr '[:lower:]' '[:upper:]')
+        localizations+="<string>$lang$region</string>"
+    done
     cat >"$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -140,6 +149,9 @@ case "$target" in
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>$localizations</array>
 </dict>
 </plist>
 EOF
