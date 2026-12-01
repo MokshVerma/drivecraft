@@ -485,7 +485,7 @@ On Windows, the settings are in `%APPDATA%\drivecraft`, and the file lists of bi
 
 ## Providers
 
-For most providers, you sign in on their website, in your browser, so DriveCraft never sees your password. For kDrive, DriveCraft finds your drive after the sign-in. If your account has more than one kDrive, you choose the kDrive for this computer.
+For most providers, you sign in on their website, in your browser, so DriveCraft never sees your password. For OneDrive and kDrive, DriveCraft finds your drives after the sign-in. If your account has more than one drive, you choose the drive for this computer. For OneDrive, your own OneDrive is first. To sync one more drive, add the account again.
 Each provider has modification times and hashes, which the two-way sync needs.
 
 **iCloud Drive:** you type your Apple ID and your password in DriveCraft, then the code that Apple shows on your devices. DriveCraft gives the password to rclone for the sign-in only, and then removes it. Apple ends the sign-in after 30 days or earlier. Then DriveCraft asks you to sign in again. DriveCraft replaces the iCloud app on Windows: uninstall it first. On macOS, turn off iCloud Drive in **System Settings > Apple Account > iCloud**, else the same files sync twice.

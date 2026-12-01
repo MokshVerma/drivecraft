@@ -83,6 +83,17 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.15.0" date="2026-12-01">
+      <description>
+        <ul>
+          <li>OneDrive for work or school: DriveCraft now uses your own OneDrive. Before, it could use the first drive that Microsoft gave, for example an empty library, and the Folders tab showed no folders. Accounts that you added before do not change. If the Folders tab of such an account shows no folders, sign out and add the account again.</li>
+          <li>If your OneDrive or kDrive account has more than one drive, you choose the drive for this computer. To sync one more drive, add the account again.</li>
+          <li>kDrive: you do not type a drive number. DriveCraft finds your drive after the sign-in. Before, the wrong number from the web address stopped each sync.</li>
+          <li>"Sign in again" keeps the drive of the account. While the sign-in runs, no sync of the account starts.</li>
+          <li>Windows: the drive lists of OneDrive and kDrive use the proxy server of Windows, as rclone does.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.14.0" date="2026-12-01">
       <description>
         <ul>
