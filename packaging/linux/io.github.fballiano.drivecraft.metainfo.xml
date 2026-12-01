@@ -83,6 +83,16 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.14.0" date="2026-12-01">
+      <description>
+        <ul>
+          <li>New: DriveCraft shows its text in the language of your system: English, Čeština, Dansk, Deutsch, Español, Français, Italiano, Nederlands, Norsk, Polski, Português, Suomi, Svenska, Türkçe, or Українська. Settings &gt; Language can select a different language.</li>
+          <li>A sign-in in the browser stops when rclone stops at an error after the sign-in, and DriveCraft shows the error. Before, DriveCraft waited 15 minutes and showed no error.</li>
+          <li>Windows: the uninstaller asks if it must also remove the settings of DriveCraft. It never removes your synced folders.</li>
+          <li>The file lists of the sync are now in a DriveCraft folder, not in the cache folder of rclone. DriveCraft moves them one time.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.13.1" date="2026-12-01">
       <description>
         <ul>
