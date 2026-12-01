@@ -104,6 +104,14 @@ scoop install fballiano/drivecraft
 
 To update, run `scoop update drivecraft`.
 
+With [winget](https://learn.microsoft.com/windows/package-manager/winget/):
+
+```powershell
+winget install FabrizioBalliano.DriveCraft
+```
+
+To update, run `winget upgrade FabrizioBalliano.DriveCraft`.
+
 Or download the installer for your computer from the
 [latest release](https://github.com/fballiano/drivecraft/releases/latest):
 `DriveCraft-<version>-windows-x64-setup.exe`, or `arm64` for Arm. It installs

@@ -20,7 +20,6 @@ name: Build
 #                                  maintains drivecraft-bin
 #   secret    WINGET_TOKEN         a classic token with the public_repo scope,
 #                                  for pull requests to microsoft/winget-pkgs
-#                                  (after the first version is in winget-pkgs)
 #
 # Flathub builds the Flatpak itself. For a tag, the flatpak job uploads the
 # artifact flathub-files (from `scripts/flatpak.sh flathub <tag>`). Copy its
@@ -510,8 +509,7 @@ jobs:
           git push origin HEAD:master
 
       # winget: a pull request to microsoft/winget-pkgs, from the fork of the
-      # owner of the token. This works only after the first version of
-      # FabrizioBalliano.DriveCraft is in winget-pkgs (scripts/winget.sh).
+      # owner of the token.
       - name: Send the new version to winget
         if: env.WINGET_TOKEN != ''
         uses: vedantmgoyal9/winget-releaser@v2

@@ -5,8 +5,8 @@
 #
 #   scripts/winget.sh 0.1.2
 #
-# Use it for the first submission to winget-pkgs. Later releases go there
-# from the release workflow (winget-releaser).
+# The winget test workflow uses it. New releases go to winget-pkgs from the
+# release workflow (winget-releaser).
 set -euo pipefail
 
 version=${1:?"Give the version, for example 0.1.2."}
