@@ -1242,15 +1242,17 @@ impl Engine {
     /// True when a new OneDrive sign-in stopped at a config error after the
     /// user approved it, and the remote already has its token. Without a
     /// terminal, rclone takes the first drive of `/me/drives`. When that drive
-    /// fails ("Failed to query root for drive", for example a hidden library),
-    /// rclone stops, but the token is saved. `find_drives` then selects the
-    /// right drive itself, so the sign-in does not fail.
+    /// fails ("Failed to query root for drive"), rclone stops. The token is
+    /// saved (each value goes to `rclone.conf` at once), but `drive_id` and
+    /// `drive_type` are not (the source of rclone v1.76.0). Then
+    /// `find_drives` gives the drives, and the remote must get one of them
+    /// (`has_drive`).
     fn token_survived(&mut self) -> bool {
         let Some(run) = self.signing_in.as_ref() else {
             return false;
         };
         let stopped = run.stop.as_ref().is_some_and(|s| s.load(Ordering::Relaxed));
-        if !may_continue_without_drive(&run.provider, run.again, stopped) {
+        if !may_find_drive_after_error(&run.provider, run.again, stopped) {
             return false;
         }
         // The error is already in the rclone log (`config_error`).
@@ -1280,11 +1282,11 @@ impl Engine {
         self.emit.send(Event::SignIn(SignInStep::Working {
             account: run.account(),
         }));
-        let token = self
+        let remote = self
             .rc
             .call("config/get", json!({ "name": run.id }))
-            .ok()
-            .and_then(|v| v["token"].as_str().map(String::from));
+            .unwrap_or(Value::Null);
+        let token = remote["token"].as_str().map(String::from);
         let onedrive = run.provider == "onedrive";
         let drives: Result<Vec<DriveChoice>> = match (token, onedrive) {
             (Some(token), true) => crate::onedrive::drives(&token).map(|drives| {
@@ -1316,7 +1318,9 @@ impl Engine {
         run.stop = None;
         match drives {
             // rclone selected a drive already: the first one of the list.
-            Err(e) if onedrive => {
+            // After a config error (`token_survived`), the remote can have
+            // no drive, and the account cannot sync: the sign-in fails.
+            Err(e) if onedrive && has_drive(&remote) => {
                 self.log(
                     None,
                     tf(
@@ -2934,11 +2938,17 @@ fn is_package_error(error: &str) -> bool {
     error.contains("corrupted on transfer: sizes differ")
 }
 
-/// True for a sign-in that can continue after a config error of rclone
-/// when the remote has its token: a new OneDrive account that the user did
-/// not cancel (`token_survived`).
-fn may_continue_without_drive(provider: &str, again: bool, stopped: bool) -> bool {
+/// True for a sign-in that can continue to `find_drives` after a config
+/// error of rclone when the remote has its token: a new OneDrive account
+/// that the user did not cancel (`token_survived`).
+fn may_find_drive_after_error(provider: &str, again: bool, stopped: bool) -> bool {
     provider == "onedrive" && !again && !stopped
+}
+
+/// True when the rclone remote (the answer of `config/get`) has a drive.
+/// rclone writes `drive_id` only after it checks the drive.
+fn has_drive(remote: &Value) -> bool {
+    remote["drive_id"].as_str().is_some_and(|id| !id.is_empty())
 }
 
 /// A sign-in that takes longer stops. Without a limit, a hanging rclone
@@ -3164,14 +3174,27 @@ mod tests {
 
     #[test]
     fn only_a_new_onedrive_sign_in_continues_after_a_config_error() {
-        assert!(may_continue_without_drive("onedrive", false, false));
+        assert!(may_find_drive_after_error("onedrive", false, false));
         // The user cancelled.
-        assert!(!may_continue_without_drive("onedrive", false, true));
+        assert!(!may_find_drive_after_error("onedrive", false, true));
         // A sign-in again keeps its drive (`SignInRun::kept`).
-        assert!(!may_continue_without_drive("onedrive", true, false));
+        assert!(!may_find_drive_after_error("onedrive", true, false));
         // Other providers.
-        assert!(!may_continue_without_drive("dropbox", false, false));
-        assert!(!may_continue_without_drive("kdrive", false, false));
+        assert!(!may_find_drive_after_error("dropbox", false, false));
+        assert!(!may_find_drive_after_error("kdrive", false, false));
+    }
+
+    /// After a config error, the remote has a token but no drive. If
+    /// DriveCraft then cannot read the drives, the sign-in must fail: it
+    /// must not add an account that cannot sync.
+    #[test]
+    fn only_a_remote_with_a_drive_keeps_the_drive_of_rclone() {
+        assert!(has_drive(
+            &json!({ "token": "{}", "drive_id": "b!abc", "drive_type": "business" })
+        ));
+        assert!(!has_drive(&json!({ "token": "{}" })));
+        assert!(!has_drive(&json!({ "token": "{}", "drive_id": "" })));
+        assert!(!has_drive(&Value::Null));
     }
 
     /// A new, empty log file for one test, not the log of the user.
