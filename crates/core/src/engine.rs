@@ -1250,7 +1250,7 @@ impl Engine {
             return false;
         };
         let stopped = run.stop.as_ref().is_some_and(|s| s.load(Ordering::Relaxed));
-        if run.again || run.provider != "onedrive" || stopped {
+        if !may_continue_without_drive(&run.provider, run.again, stopped) {
             return false;
         }
         // The error is already in the rclone log (`config_error`).
@@ -2934,6 +2934,13 @@ fn is_package_error(error: &str) -> bool {
     error.contains("corrupted on transfer: sizes differ")
 }
 
+/// True for a sign-in that can continue after a config error of rclone
+/// when the remote has its token: a new OneDrive account that the user did
+/// not cancel (`token_survived`).
+fn may_continue_without_drive(provider: &str, again: bool, stopped: bool) -> bool {
+    provider == "onedrive" && !again && !stopped
+}
+
 /// A sign-in that takes longer stops. Without a limit, a hanging rclone
 /// (for example behind a proxy) shows "Finish the sign-in" forever.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
@@ -3154,6 +3161,18 @@ fn progress(st: &Value, remote_fs: &str) -> (String, Option<f32>, Vec<Transfer>)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_new_onedrive_sign_in_continues_after_a_config_error() {
+        assert!(may_continue_without_drive("onedrive", false, false));
+        // The user cancelled.
+        assert!(!may_continue_without_drive("onedrive", false, true));
+        // A sign-in again keeps its drive (`SignInRun::kept`).
+        assert!(!may_continue_without_drive("onedrive", true, false));
+        // Other providers.
+        assert!(!may_continue_without_drive("dropbox", false, false));
+        assert!(!may_continue_without_drive("kdrive", false, false));
+    }
 
     /// A new, empty log file for one test, not the log of the user.
     #[cfg(unix)]
