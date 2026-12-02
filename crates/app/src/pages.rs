@@ -1760,6 +1760,7 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
                 if !widgets::provider_button(ui, width, p.label).clicked() {
                     continue;
                 }
+                app.add_error = None;
                 app.add_field = None;
                 app.password_form = None;
                 if matches!(p.sign_in, SignIn::Password { .. }) {
@@ -1773,6 +1774,7 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
                 } else if p.field.is_some() {
                     app.add_field = Some((p.id.to_string(), String::new()));
                 } else {
+                    start_adding(app);
                     app.engine.send(Command::AddAccount {
                         provider: p.id.into(),
                         value: None,
@@ -1790,6 +1792,33 @@ fn sign_in(app: &mut App, ui: &mut Ui) {
     {
         password_form(app, ui);
     }
+    add_error(app, ui);
+}
+
+/// The app sends a sign-in to a new account: the next error without an
+/// account is about it (`App::adding`).
+fn start_adding(app: &mut App) {
+    app.adding = true;
+    app.add_error = None;
+}
+
+/// The error of the last sign-in to a new account, under the provider
+/// buttons. Without it, a failed sign-in only shows the buttons again.
+fn add_error(app: &App, ui: &mut Ui) {
+    let Some(e) = &app.add_error else {
+        return;
+    };
+    let tk = Tokens::of(ui);
+    ui.add_space(4.0);
+    ui.horizontal_top(|ui| {
+        ui.label(
+            RichText::new(icons::TRIANGLE_ALERT)
+                .font(icon_font(16.0))
+                .color(tk.danger),
+        );
+        ui.add_space(4.0);
+        ui.add(egui::Label::new(RichText::new(e).font(regular(12.5)).color(tk.danger)).wrap());
+    });
 }
 
 /// Starts a new sign-in to an account. A browser provider starts at once;
@@ -2037,6 +2066,9 @@ fn password_form(app: &mut App, ui: &mut Ui) {
         });
     });
     if send && let Some(form) = app.password_form.take() {
+        if form.account.is_none() {
+            start_adding(app);
+        }
         app.engine.send(Command::SignInWithPassword {
             provider: form.provider,
             account: form.account,
@@ -2194,6 +2226,7 @@ fn provider_field(app: &mut App, ui: &mut Ui) {
     if let Some(value) = send
         && let Some((provider, _)) = app.add_field.take()
     {
+        start_adding(app);
         app.engine.send(Command::AddAccount {
             provider,
             value: Some(value),
