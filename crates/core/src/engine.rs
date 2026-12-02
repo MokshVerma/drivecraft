@@ -577,7 +577,13 @@ impl Engine {
             Command::SignInChoice(drive) => self.choose_drive(drive),
             Command::CancelSignIn => self.cancel_sign_in(),
             Command::BrowserSignInResult(Ok(())) => self.sign_in_complete(),
-            Command::BrowserSignInResult(Err(e)) => self.sign_in_failed(e),
+            Command::BrowserSignInResult(Err(e)) => {
+                if self.token_survived() {
+                    self.sign_in_complete();
+                } else {
+                    self.sign_in_failed(e);
+                }
+            }
             Command::LoginFlowOpen(url) => self.login_flow_open(url),
             Command::LoginFlowResult(Ok((login, user_id))) => self.login_flow_done(login, user_id),
             Command::LoginFlowResult(Err(e)) => self.sign_in_failed(e),
@@ -1231,6 +1237,27 @@ impl Engine {
                 tf("Cannot connect the account: {error}", &[("error", &e)]),
             );
         }
+    }
+
+    /// True when a new OneDrive sign-in stopped at a config error after the
+    /// user approved it, and the remote already has its token. Without a
+    /// terminal, rclone takes the first drive of `/me/drives`. When that drive
+    /// fails ("Failed to query root for drive", for example a hidden library),
+    /// rclone stops, but the token is saved. `find_drives` then selects the
+    /// right drive itself, so the sign-in does not fail.
+    fn token_survived(&mut self) -> bool {
+        let Some(run) = self.signing_in.as_ref() else {
+            return false;
+        };
+        let stopped = run.stop.as_ref().is_some_and(|s| s.load(Ordering::Relaxed));
+        if run.again || run.provider != "onedrive" || stopped {
+            return false;
+        }
+        // The error is already in the rclone log (`config_error`).
+        self.rc
+            .call("config/get", json!({ "name": run.id }))
+            .ok()
+            .is_some_and(|v| v["token"].as_str().is_some_and(|t| !t.is_empty()))
     }
 
     /// The provider accepted the sign-in.
